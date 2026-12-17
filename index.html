@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>جاري تجهيز التحميل...</title>
+  <title>اضغط لبدء التحميل</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="//libtl.com/sdk.js" data-zone="12509603" data-sdk="show_12509603"></script>
   <style>
@@ -27,57 +27,80 @@
       max-width: 340px;
       width: 100%;
     }
+    button {
+      background: var(--tg-theme-button-color, #2ea6ff);
+      color: var(--tg-theme-button-text-color, #ffffff);
+      border: none;
+      border-radius: 12px;
+      padding: 15px 20px;
+      font-size: 16px;
+      font-weight: 600;
+      width: 100%;
+      cursor: pointer;
+      margin-top: 12px;
+    }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
     .timer {
-      font-size: 48px;
+      font-size: 40px;
       font-weight: bold;
       color: #2ea6ff;
-      margin: 14px 0;
+      margin: 12px 0;
+      display: none;
     }
     p { margin: 8px 0 0; font-size: 14px; opacity: 0.85; line-height: 1.6; }
   </style>
 </head>
 <body>
   <div class="card">
-    <h2 id="title">⏳ جاري تجهيز التحميل...</h2>
+    <h2 id="title">🎬 الفيديو جاهز للتحميل</h2>
+    <p id="status">اضغط الزر أدناه لفتح الإعلان القصير وسيبدأ التحميل تلقائياً بعد 5 ثواني.</p>
     <div class="timer" id="timer">5</div>
-    <p id="status">سيبدأ تحميل الفيديو تلقائياً بعد 5 ثواني.</p>
+    <button id="startBtn" onclick="openAdAndDownload()">▶️ اضغط هنا لبدء التحميل</button>
   </div>
 
   <script>
     const tg = window.Telegram.WebApp;
     tg.ready();
     tg.expand();
-    if (tg.enableClosingConfirmation) tg.enableClosingConfirmation();
 
     const params = new URLSearchParams(window.location.search);
     const token = params.get("token") || "";
-    const timerEl = document.getElementById("timer");
-    const titleEl = document.getElementById("title");
-    const statusEl = document.getElementById("status");
 
-    // تشغيل إعلان Popup (بدون عداد 15 ثانية)
-    window.addEventListener("load", () => {
+    function openAdAndDownload() {
+      const btn = document.getElementById("startBtn");
+      const timerEl = document.getElementById("timer");
+      const titleEl = document.getElementById("title");
+      const statusEl = document.getElementById("status");
+
+      btn.disabled = true;
+      btn.style.display = "none";
+      timerEl.style.display = "block";
+      titleEl.textContent = "⏳ يرجى الانتظار...";
+      statusEl.textContent = "جاري تجهيز الفيديو، لا تغلق الصفحة.";
+
+      // فتح إعلان Monetag Popup (مربوط بضغطة حقيقية فلا ينحظر)
       if (typeof window["show_12509603"] === "function") {
-        try { window["show_12509603"]("pop"); } catch (e) {}
+        try {
+          window["show_12509603"]("pop");
+        } catch (e) {}
       }
-    });
 
-    // عداد 5 ثواني فقط ثم يغلق الصفحة ويحمل المقطع تلقائياً
-    let seconds = 5;
-    const interval = setInterval(() => {
-      seconds--;
-      if (seconds > 0) {
-        timerEl.textContent = seconds;
-      } else {
-        clearInterval(interval);
-        if (tg.disableClosingConfirmation) tg.disableClosingConfirmation();
-        titleEl.textContent = "✅ تم!";
-        timerEl.textContent = "✓";
-        statusEl.textContent = "جاري بدء التحميل تلقائياً...";
-        tg.sendData("ad_done:" + token);
-        setTimeout(() => tg.close(), 250);
-      }
-    }, 1000);
+      // عداد 5 ثواني ثم إغلاق وإرسال أمر التحميل للبوت تلقائياً
+      let seconds = 5;
+      const interval = setInterval(() => {
+        seconds--;
+        if (seconds > 0) {
+          timerEl.textContent = seconds;
+        } else {
+          clearInterval(interval);
+          titleEl.textContent = "✅ تم!";
+          timerEl.textContent = "✓";
+          statusEl.textContent = "جاري بدء التحميل تلقائياً...";
+          tg.sendData("ad_done:" + token);
+          setTimeout(() => tg.close(), 250);
+        }
+      }, 1000);
+    }
   </script>
 </body>
 </html>
