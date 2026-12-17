@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>جاري تشغيل الإعلان...</title>
+  <title>جاري تجهيز التحميل...</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="//libtl.com/sdk.js" data-zone="12509603" data-sdk="show_12509603"></script>
   <style>
@@ -28,7 +28,7 @@
       width: 100%;
     }
     .timer {
-      font-size: 42px;
+      font-size: 48px;
       font-weight: bold;
       color: #2ea6ff;
       margin: 14px 0;
@@ -38,80 +38,46 @@
 </head>
 <body>
   <div class="card">
-    <h2 id="title">⏳ يرجى الانتظار...</h2>
+    <h2 id="title">⏳ جاري تجهيز التحميل...</h2>
     <div class="timer" id="timer">5</div>
-    <p id="status">لا تغلق هذه الصفحة. سيبدأ تحميل الفيديو تلقائياً بعد انتهاء الإعلان والعد التنازلي.</p>
+    <p id="status">سيبدأ تحميل الفيديو تلقائياً بعد 5 ثواني.</p>
   </div>
 
   <script>
     const tg = window.Telegram.WebApp;
     tg.ready();
     tg.expand();
-    // منع الإغلاق العرضي أثناء العد
     if (tg.enableClosingConfirmation) tg.enableClosingConfirmation();
 
     const params = new URLSearchParams(window.location.search);
     const token = params.get("token") || "";
-
-    let secondsLeft = 5;
-    let timerDone = false;
-    let adDone = false;
-    let sent = false;
-
     const timerEl = document.getElementById("timer");
     const titleEl = document.getElementById("title");
     const statusEl = document.getElementById("status");
 
-    function finishIfReady() {
-      if (timerDone && adDone && !sent) {
-        sent = true;
-        if (tg.disableClosingConfirmation) tg.disableClosingConfirmation();
-        titleEl.textContent = "✅ تم التحقق!";
-        timerEl.textContent = "✓";
-        statusEl.textContent = "جاري إغلاق الصفحة وبدء التحميل تلقائياً...";
-        tg.sendData("ad_done:" + token);
-        setTimeout(() => tg.close(), 300);
-      }
-    }
-
-    // بدء العداد 5 ثواني فوراً
-    const countdown = setInterval(() => {
-      secondsLeft--;
-      if (secondsLeft > 0) {
-        timerEl.textContent = secondsLeft;
-      } else {
-        clearInterval(countdown);
-        timerDone = true;
-        timerEl.textContent = "0";
-        if (!adDone) {
-          statusEl.textContent = "بانتظار انتهاء الإعلان...";
-        }
-        finishIfReady();
-      }
-    }, 1000);
-
-    // تشغيل إعلان Monetag تلقائياً بعد فتح الصفحة
+    // تشغيل إعلان Popup (بدون عداد 15 ثانية)
     window.addEventListener("load", () => {
       if (typeof window["show_12509603"] === "function") {
-        window["show_12509603"]()
-          .then(() => {
-            adDone = true;
-            finishIfReady();
-          })
-          .catch(() => {
-            // في حال فشل عرض الإعلان بسبب مانع الإعلانات، نكتفي بإكمال العداد أو إعادة المحاولة
-            statusEl.textContent = "⚠️ لم يكتمل الإعلان. أعد فتح الصفحة وحاول مرة أخرى.";
-            setTimeout(() => {
-              adDone = true;
-              finishIfReady();
-            }, 1000);
-          });
-      } else {
-        // لو SDK تأخر بالتحميل، ينتظر العداد فقط ثم يكمل
-        adDone = true;
-        finishIfReady();
+        try { window["show_12509603"]("pop"); } catch (e) {}
       }
     });
+
+    // عداد 5 ثواني فقط ثم يغلق الصفحة ويحمل المقطع تلقائياً
+    let seconds = 5;
+    const interval = setInterval(() => {
+      seconds--;
+      if (seconds > 0) {
+        timerEl.textContent = seconds;
+      } else {
+        clearInterval(interval);
+        if (tg.disableClosingConfirmation) tg.disableClosingConfirmation();
+        titleEl.textContent = "✅ تم!";
+        timerEl.textContent = "✓";
+        statusEl.textContent = "جاري بدء التحميل تلقائياً...";
+        tg.sendData("ad_done:" + token);
+        setTimeout(() => tg.close(), 250);
+      }
+    }, 1000);
   </script>
 </body>
 </html>
