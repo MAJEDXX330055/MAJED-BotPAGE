@@ -9,21 +9,51 @@
   <style>
     body {
       margin: 0;
-      padding: 0;
+      padding: 20px;
       background-color: var(--tg-theme-bg-color, #1c1c1e);
       color: var(--tg-theme-text-color, #ffffff);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
       height: 100vh;
       text-align: center;
+      box-sizing: border-box;
     }
-    p { font-size: 15px; opacity: 0.85; padding: 0 20px; }
+    .card {
+      background: var(--tg-theme-secondary-bg-color, #2c2c2e);
+      border-radius: 16px;
+      padding: 28px 20px;
+      max-width: 340px;
+      width: 100%;
+    }
+    p {
+      font-size: 15px;
+      opacity: 0.9;
+      margin: 0;
+      line-height: 1.6;
+    }
+    #closeBtn {
+      display: none;
+      margin-top: 18px;
+      background: var(--tg-theme-button-color, #2ea6ff);
+      color: var(--tg-theme-button-text-color, #ffffff);
+      border: none;
+      border-radius: 12px;
+      padding: 12px 20px;
+      font-size: 15px;
+      font-weight: 600;
+      width: 100%;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
-  <p id="status">⏳ جاري فتح الإعلان...</p>
+  <div class="card">
+    <p id="status">⏳ جاري فتح الإعلان...</p>
+    <button id="closeBtn" onclick="forceSendAndClose()">✅ بدء التحميل الآن</button>
+  </div>
 
   <script>
     const tg = window.Telegram.WebApp;
@@ -34,30 +64,30 @@
     const token = params.get("token") || "";
     let sent = false;
 
+    const statusEl = document.getElementById("status");
+    const closeBtn = document.getElementById("closeBtn");
+
+    function forceSendAndClose() {
+      try {
+        tg.sendData("ad_done:" + token);
+      } catch (e) {}
+      setTimeout(() => {
+        tg.close();
+      }, 400);
+    }
+
     function done() {
       if (sent) return;
       sent = true;
-      document.getElementById("status").textContent = "✅ جاري بدء التحميل...";
-      tg.sendData("ad_done:" + token);
-      setTimeout(() => tg.close(), 200);
-    }
+      statusEl.textContent = "✅ تم التحقق! جاري إرسال الفيديو للبوت...";
 
-    function showAd() {
-      if (typeof window["show_12509603"] === "function") {
-        window["show_12509603"]()
-          .then(() => {
-            // بعد ما ينتهي إعلان Monetag أو يضغط المستخدم X بعد العداد
-            done();
-          })
-          .catch(() => {
-            document.getElementById("status").textContent = "❌ يرجى إكمال مشاهدة الإعلان لتحميل الفيديو.";
-          });
-      } else {
-        setTimeout(showAd, 300);
-      }
-    }
+      try {
+        tg.sendData("ad_done:" + token);
+      } catch (e) {}
 
-    window.addEventListener("load", showAd);
-  </script>
-</body>
-</html>
+      // مهلة أطول للجوال عشان يلحق يرسل البيانات للبوت قبل الإغلاق
+      setTimeout(() => {
+        tg.close();
+      }, 800);
+
+      // زر احتياطي يظهر فقط لو تأخر الإ
