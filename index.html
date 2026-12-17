@@ -3,17 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>مشاهدة الإعلان لفتح التحميل</title>
+  <title>جاري تشغيل الإعلان...</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src='//libtl.com/sdk.js' data-zone='12509603' data-sdk='show_12509603'></script>
-
+  <script src="//libtl.com/sdk.js" data-zone="12509603" data-sdk="show_12509603"></script>
   <style>
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background-color: var(--tg-theme-bg-color, #1c1c1e);
       color: var(--tg-theme-text-color, #ffffff);
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
       height: 100vh;
@@ -26,73 +24,94 @@
       background: var(--tg-theme-secondary-bg-color, #2c2c2e);
       border-radius: 16px;
       padding: 28px 20px;
-      max-width: 360px;
+      max-width: 340px;
       width: 100%;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
     }
-    h2 { margin: 0 0 12px; font-size: 20px; }
-    p { margin: 0 0 22px; font-size: 14px; opacity: 0.85; line-height: 1.6; }
-    button {
-      background: var(--tg-theme-button-color, #2ea6ff);
-      color: var(--tg-theme-button-text-color, #ffffff);
-      border: none;
-      border-radius: 12px;
-      padding: 14px 20px;
-      font-size: 16px;
-      font-weight: 600;
-      width: 100%;
-      cursor: pointer;
+    .timer {
+      font-size: 42px;
+      font-weight: bold;
+      color: #2ea6ff;
+      margin: 14px 0;
     }
-    button:disabled { opacity: 0.6; cursor: not-allowed; }
-    #status { margin-top: 14px; font-size: 13px; color: #34c759; }
+    p { margin: 8px 0 0; font-size: 14px; opacity: 0.85; line-height: 1.6; }
   </style>
 </head>
 <body>
   <div class="card">
-    <h2>🎬 خطوة واحدة قبل التحميل</h2>
-    <p>اضغط على الزر أدناه لمشاهدة إعلان قصير، وبمجرد انتهائه سيبدأ تحميل الفيديو أو الصور تلقائياً في البوت.</p>
-    <button id="adBtn" onclick="watchAd()">▶️ تشغيل الإعلان الآن</button>
-    <div id="status"></div>
+    <h2 id="title">⏳ يرجى الانتظار...</h2>
+    <div class="timer" id="timer">5</div>
+    <p id="status">لا تغلق هذه الصفحة. سيبدأ تحميل الفيديو تلقائياً بعد انتهاء الإعلان والعد التنازلي.</p>
   </div>
 
   <script>
     const tg = window.Telegram.WebApp;
+    tg.ready();
     tg.expand();
+    // منع الإغلاق العرضي أثناء العد
+    if (tg.enableClosingConfirmation) tg.enableClosingConfirmation();
 
     const params = new URLSearchParams(window.location.search);
     const token = params.get("token") || "";
 
-    const MONETAG_SHOW_FN = "show_12509603";
+    let secondsLeft = 5;
+    let timerDone = false;
+    let adDone = false;
+    let sent = false;
 
-    function completeAndClose() {
-      document.getElementById("status").textContent = "✅ تم التحقق! جاري بدء التحميل...";
-      tg.sendData("ad_done:" + token);
-      setTimeout(() => tg.close(), 300);
-    }
+    const timerEl = document.getElementById("timer");
+    const titleEl = document.getElementById("title");
+    const statusEl = document.getElementById("status");
 
-    function watchAd() {
-      const btn = document.getElementById("adBtn");
-      const status = document.getElementById("status");
-      btn.disabled = true;
-      status.style.color = "#ffcc00";
-      status.textContent = "جاري تشغيل الإعلان...";
-
-      if (typeof window[MONETAG_SHOW_FN] === "function") {
-        window[MONETAG_SHOW_FN]()
-          .then(() => {
-            completeAndClose();
-          })
-          .catch(() => {
-            btn.disabled = false;
-            status.style.color = "#ff453a";
-            status.textContent = "❌ يجب إكمال مشاهدة الإعلان لفتح التحميل. حاول مرة أخرى.";
-          });
-      } else {
-        btn.disabled = false;
-        status.style.color = "#ff453a";
-        status.textContent = "⚠️ تعذر تحميل الإعلان حالياً. تأكد من الاتصال بالإنترنت وحاول مرة أخرى.";
+    function finishIfReady() {
+      if (timerDone && adDone && !sent) {
+        sent = true;
+        if (tg.disableClosingConfirmation) tg.disableClosingConfirmation();
+        titleEl.textContent = "✅ تم التحقق!";
+        timerEl.textContent = "✓";
+        statusEl.textContent = "جاري إغلاق الصفحة وبدء التحميل تلقائياً...";
+        tg.sendData("ad_done:" + token);
+        setTimeout(() => tg.close(), 300);
       }
     }
+
+    // بدء العداد 5 ثواني فوراً
+    const countdown = setInterval(() => {
+      secondsLeft--;
+      if (secondsLeft > 0) {
+        timerEl.textContent = secondsLeft;
+      } else {
+        clearInterval(countdown);
+        timerDone = true;
+        timerEl.textContent = "0";
+        if (!adDone) {
+          statusEl.textContent = "بانتظار انتهاء الإعلان...";
+        }
+        finishIfReady();
+      }
+    }, 1000);
+
+    // تشغيل إعلان Monetag تلقائياً بعد فتح الصفحة
+    window.addEventListener("load", () => {
+      if (typeof window["show_12509603"] === "function") {
+        window["show_12509603"]()
+          .then(() => {
+            adDone = true;
+            finishIfReady();
+          })
+          .catch(() => {
+            // في حال فشل عرض الإعلان بسبب مانع الإعلانات، نكتفي بإكمال العداد أو إعادة المحاولة
+            statusEl.textContent = "⚠️ لم يكتمل الإعلان. أعد فتح الصفحة وحاول مرة أخرى.";
+            setTimeout(() => {
+              adDone = true;
+              finishIfReady();
+            }, 1000);
+          });
+      } else {
+        // لو SDK تأخر بالتحميل، ينتظر العداد فقط ثم يكمل
+        adDone = true;
+        finishIfReady();
+      }
+    });
   </script>
 </body>
 </html>
