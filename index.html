@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>جاري تحميل الإعلان...</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="//libtl.com/sdk.js" data-zone="12509603" data-sdk="show_12509603"></script>
+  <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
   <style>
     body {
       margin: 0;
@@ -90,4 +90,38 @@
         tg.close();
       }, 800);
 
-      // زر احتياطي يظهر فقط لو تأخر الإ
+      // زر احتياطي يظهر فقط لو تأخر الإغلاق التلقائي
+      setTimeout(() => {
+        closeBtn.style.display = "block";
+      }, 1500);
+    }
+
+    function showAdsGram() {
+      if (!window.Adsgram) {
+        done();
+        return;
+      }
+
+      const AdController = window.Adsgram.init({ blockId: "int-66128" });
+
+      AdController.show()
+        .then(() => {
+          // اكتمل الإعلان أو أغلقه المستخدم
+          done();
+        })
+        .catch(() => {
+          // في حال لم يتوفر إعلان أو حدث خطأ، نكمل للمستخدم حتى لا يتعطل
+          done();
+        });
+    }
+
+    // تشغيل الإعلان فور تحميل الصفحة
+    showAdsGram();
+
+    // حماية احتياطية: إذا لم يستجب الإعلان خلال 12 ثانية يكمل تلقائياً
+    setTimeout(() => {
+      if (!sent) done();
+    }, 12000);
+  </script>
+</body>
+</html>
