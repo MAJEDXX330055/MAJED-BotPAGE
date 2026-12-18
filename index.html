@@ -2,11 +2,14 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>جاري تحميل الإعلان...</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TikMabot - جاري تجهيز الفيديو</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
   <style>
+    * {
+      box-sizing: border-box;
+    }
     body {
       margin: 0;
       padding: 20px;
@@ -17,31 +20,48 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      height: 100vh;
+      min-height: 100vh;
       text-align: center;
-      box-sizing: border-box;
     }
     .card {
       background: var(--tg-theme-secondary-bg-color, #2c2c2e);
-      border-radius: 16px;
-      padding: 28px 20px;
+      border-radius: 18px;
+      padding: 28px 22px;
       max-width: 340px;
       width: 100%;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
     }
-    p {
+    .title {
+      font-size: 18px;
+      font-weight: 700;
+      margin: 0 0 8px 0;
+    }
+    .status {
       font-size: 15px;
       opacity: 0.9;
       margin: 0;
       line-height: 1.6;
     }
+    .spinner {
+      width: 34px;
+      height: 34px;
+      margin: 0 auto 16px auto;
+      border: 3px solid rgba(255, 255, 255, 0.15);
+      border-top-color: var(--tg-theme-button-color, #2ea6ff);
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
     #closeBtn {
       display: none;
-      margin-top: 18px;
+      margin-top: 20px;
       background: var(--tg-theme-button-color, #2ea6ff);
       color: var(--tg-theme-button-text-color, #ffffff);
       border: none;
       border-radius: 12px;
-      padding: 12px 20px;
+      padding: 13px 20px;
       font-size: 15px;
       font-weight: 600;
       width: 100%;
@@ -51,7 +71,9 @@
 </head>
 <body>
   <div class="card">
-    <p id="status">⏳ جاري فتح الإعلان...</p>
+    <div id="spinner" class="spinner"></div>
+    <h1 class="title">TikMabot</h1>
+    <p id="status" class="status">⏳ جاري تجهيز الإعلان وبدء التحميل...</p>
     <button id="closeBtn" onclick="forceSendAndClose()">✅ بدء التحميل الآن</button>
   </div>
 
@@ -66,62 +88,66 @@
 
     const statusEl = document.getElementById("status");
     const closeBtn = document.getElementById("closeBtn");
+    const spinner = document.getElementById("spinner");
 
-    function forceSendAndClose() {
+    function sendToBot() {
+      if (sent) return;
+      sent = true;
       try {
         tg.sendData("ad_done:" + token);
       } catch (e) {}
+    }
+
+    function forceSendAndClose() {
+      sendToBot();
       setTimeout(() => {
-        tg.close();
-      }, 400);
+        try { tg.close(); } catch (e) {}
+      }, 600);
     }
 
     function done() {
-      if (sent) return;
-      sent = true;
+      spinner.style.display = "none";
       statusEl.textContent = "✅ تم التحقق! جاري إرسال الفيديو للبوت...";
+      sendToBot();
 
-      try {
-        tg.sendData("ad_done:" + token);
-      } catch (e) {}
-
-      // مهلة أطول للجوال عشان يلحق يرسل البيانات للبوت قبل الإغلاق
+      // مهلة آمنة للآيفون (iOS) لضمان وصول البيانات للبوت قبل إغلاق النافذة
       setTimeout(() => {
-        tg.close();
-      }, 800);
+        try { tg.close(); } catch (e) {}
+      }, 1200);
 
-      // زر احتياطي يظهر فقط لو تأخر الإغلاق التلقائي
+      // إظهار الزر الاحتياطي لو لم تتقفل النافذة تلقائياً
       setTimeout(() => {
         closeBtn.style.display = "block";
-      }, 1500);
+      }, 2000);
     }
 
     function showAdsGram() {
-      if (!window.Adsgram) {
+      try {
+        if (!window.Adsgram) {
+          done();
+          return;
+        }
+
+        const AdController = window.Adsgram.init({ blockId: "int-66128" });
+
+        AdController.show()
+          .then(() => {
+            done();
+          })
+          .catch(() => {
+            done();
+          });
+      } catch (err) {
         done();
-        return;
       }
-
-      const AdController = window.Adsgram.init({ blockId: "int-66128" });
-
-      AdController.show()
-        .then(() => {
-          // اكتمل الإعلان أو أغلقه المستخدم
-          done();
-        })
-        .catch(() => {
-          // في حال لم يتوفر إعلان أو حدث خطأ، نكمل للمستخدم حتى لا يتعطل
-          done();
-        });
     }
 
-    // تشغيل الإعلان فور تحميل الصفحة
     showAdsGram();
 
-    // حماية احتياطية: إذا لم يستجب الإعلان خلال 12 ثانية يكمل تلقائياً
+    // حماية احتياطية: لو تأخر الإعلان أو علق على iOS لأكثر من 8 ثوانٍ
     setTimeout(() => {
       if (!sent) done();
-    }, 12000);
+    }, 8000);
   </script>
 </body>
 </html>
