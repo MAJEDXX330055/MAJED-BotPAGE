@@ -66,9 +66,8 @@
     function finish() {
       if (sent) return;
       sent = true;
-      statusEl.textContent = "✅ جاري إرسال الفيديو...";
+      statusEl.textContent = "⏳ جاري التحقق من الإعلان...";
       try {
-        // tg.sendData تقفل الصفحة تلقائياً على الآيفون والأندرويد والكمبيوتر وترسل الأمر للبوت
         tg.sendData("ad_done:" + token);
       } catch (e) {}
     }
@@ -86,7 +85,6 @@
       finish();
     }
 
-    // حماية احتياطية: لو تأخر الإعلان أو علق لأكثر من 7 ثوانٍ
     setTimeout(() => {
       finish();
     }, 7000);
