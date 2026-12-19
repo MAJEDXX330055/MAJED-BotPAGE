@@ -51,7 +51,7 @@
 <body>
   <div class="card">
     <div class="spinner"></div>
-    <p id="status" class="status">⏳ جاري تجهيز الفيديو...<br>سيبدأ التحميل بعد <span id="timer">15</span> ثانية</p>
+    <p id="status" class="status">⏳ جاري تجهيز الفيديو...<br>سيبدأ التحميل بعد <span id="timer">18</span> ثانية</p>
   </div>
 
   <script>
@@ -89,8 +89,7 @@
       }
     } catch (err) {}
 
-    // عداد تنازلي مرئي 15 ثانية عشان تتأكد إن الكود الجديد شغال مو الكاش القديم
-    let seconds = 15;
+    let seconds = 18;
     const interval = setInterval(() => {
       seconds--;
       if (timerEl) timerEl.textContent = seconds;
