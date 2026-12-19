@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>TikMabot</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+  <script src='//libtl.com/sdk.js' data-zone='12509603' data-sdk='show_12509603'></script>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -50,7 +50,7 @@
 <body>
   <div class="card">
     <div class="spinner"></div>
-    <p id="status" class="status">⏳ جاري تجهيز الإعلان...</p>
+    <p id="status" class="status">⏳ جاري تجهيز الفيديو...</p>
   </div>
 
   <script>
@@ -66,25 +66,28 @@
     function finish() {
       if (sent) return;
       sent = true;
-      statusEl.textContent = "⏳ جاري التحقق من الإعلان...";
+      statusEl.textContent = "✅ تم التحقق، جاري إرسال الفيديو...";
       try {
         tg.sendData("ad_done:" + token);
       } catch (e) {}
     }
 
     try {
-      if (!window.Adsgram) {
-        finish();
-      } else {
-        const AdController = window.Adsgram.init({ blockId: "int-66128" });
-        AdController.show()
-          .then(() => finish())
-          .catch(() => finish());
+      if (typeof show_12509603 === "function") {
+        show_12509603({
+          type: 'inApp',
+          inAppSettings: {
+            frequency: 2,
+            capping: 0.1,
+            interval: 30,
+            timeout: 1,
+            everyPage: false
+          }
+        });
       }
-    } catch (err) {
-      finish();
-    }
+    } catch (err) {}
 
+    // يرسل إشعار الانتهاء للبوت بعد 7 ثوانٍ
     setTimeout(() => {
       finish();
     }, 7000);
