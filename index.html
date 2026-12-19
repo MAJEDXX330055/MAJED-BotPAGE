@@ -45,12 +45,26 @@
       margin: 0;
       line-height: 1.6;
     }
+    .btn {
+      display: none;
+      margin-top: 18px;
+      width: 100%;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 12px;
+      background-color: var(--tg-theme-button-color, #2ea6ff);
+      color: var(--tg-theme-button-text-color, #ffffff);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
   <div class="card">
-    <div class="spinner"></div>
-    <p id="status" class="status">⏳ جاري تجهيز الفيديو...</p>
+    <div id="spinner" class="spinner"></div>
+    <p id="status" class="status">⏳ جاري تجهيز الفيديو...<br>يمكنك إغلاق الإعلان بعد ظهوره</p>
+    <button id="doneBtn" class="btn">📥 اضغط هنا لاستلام الفيديو</button>
   </div>
 
   <script>
@@ -61,16 +75,26 @@
     const params = new URLSearchParams(window.location.search);
     const token = params.get("token") || "";
     const statusEl = document.getElementById("status");
+    const spinnerEl = document.getElementById("spinner");
+    const doneBtn = document.getElementById("doneBtn");
     let sent = false;
 
     function finish() {
       if (sent) return;
       sent = true;
-      statusEl.textContent = "✅ تم التحقق، جاري إرسال الفيديو...";
+      statusEl.textContent = "✅ جاري إرسال الفيديو...";
       try {
         tg.sendData("ad_done:" + token);
       } catch (e) {}
     }
+
+    function showButton() {
+      spinnerEl.style.display = "none";
+      statusEl.textContent = "✅ الفيديو جاهز الآن!";
+      doneBtn.style.display = "block";
+    }
+
+    doneBtn.addEventListener("click", finish);
 
     try {
       if (typeof show_12509603 === "function") {
@@ -87,10 +111,11 @@
       }
     } catch (err) {}
 
-    // يرسل إشعار الانتهاء للبوت بعد 7 ثوانٍ
+    // يظهر زر الاستلام بعد 16 ثانية (بعد ما يخلص الإعلان 15 ثانية)
+    // بدون ما يقفل الصفحة من نفسه!
     setTimeout(() => {
-      finish();
-    }, 7000);
+      showButton();
+    }, 16000);
   </script>
 </body>
 </html>
