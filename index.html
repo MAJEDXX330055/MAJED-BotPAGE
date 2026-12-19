@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <title>TikMabot</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src='//libtl.com/sdk.js' data-zone='12509603' data-sdk='show_12509603'></script>
@@ -50,7 +51,7 @@
 <body>
   <div class="card">
     <div class="spinner"></div>
-    <p id="status" class="status">⏳ جاري تجهيز الفيديو...</p>
+    <p id="status" class="status">⏳ جاري تجهيز الفيديو...<br>سيبدأ التحميل بعد <span id="timer">15</span> ثانية</p>
   </div>
 
   <script>
@@ -61,6 +62,7 @@
     const params = new URLSearchParams(window.location.search);
     const token = params.get("token") || "";
     const statusEl = document.getElementById("status");
+    const timerEl = document.getElementById("timer");
     let sent = false;
 
     function finish() {
@@ -87,10 +89,16 @@
       }
     } catch (err) {}
 
-    // يرسل إشعار الانتهاء ويقفل الصفحة تلقائياً بعد 15 ثانية (وقت الإعلان الكامل)
-    setTimeout(() => {
-      finish();
-    }, 15000);
+    // عداد تنازلي مرئي 15 ثانية عشان تتأكد إن الكود الجديد شغال مو الكاش القديم
+    let seconds = 15;
+    const interval = setInterval(() => {
+      seconds--;
+      if (timerEl) timerEl.textContent = seconds;
+      if (seconds <= 0) {
+        clearInterval(interval);
+        finish();
+      }
+    }, 1000);
   </script>
 </body>
 </html>
