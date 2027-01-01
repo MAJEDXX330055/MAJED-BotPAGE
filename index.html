@@ -6,7 +6,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <title>TikMabot</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src='//libtl.com/sdk.js' data-zone='12509603' data-sdk='show_12509603'></script>
+  <script src="https://libtl.com/sdk.js" data-zone="12509603" data-sdk="show_12509603" async></script>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -32,72 +32,98 @@
       width: 34px;
       height: 34px;
       margin: 0 auto 14px auto;
-      border: 3px solid rgba(255, 255, 255, 0.15);
+      border: 3px solid rgba(128, 128, 128, 0.3);
       border-top-color: var(--tg-theme-button-color, #2ea6ff);
       border-radius: 50%;
       animation: spin 0.9s linear infinite;
     }
-    @keyframes spin {
-      to { transform: rotate(360deg); }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .status { font-size: 15px; margin: 0; line-height: 1.6; }
+    button {
+      margin-top: 18px;
+      width: 100%;
+      padding: 13px;
+      border: 0;
+      border-radius: 12px;
+      font: inherit;
+      font-weight: 600;
+      background: var(--tg-theme-button-color, #2ea6ff);
+      color: var(--tg-theme-button-text-color, #ffffff);
     }
-    .status {
-      font-size: 15px;
-      opacity: 0.9;
-      margin: 0;
-      line-height: 1.6;
-    }
+    [hidden] { display: none; }
   </style>
 </head>
 <body>
   <div class="card">
-    <div class="spinner"></div>
-    <p id="status" class="status">⏳ جاري تجهيز الفيديو...<br>سيبدأ التحميل بعد <span id="timer">18</span> ثانية</p>
+    <div class="spinner" id="spinner"></div>
+    <p id="status" class="status">جاري فتح الإعلان...</p>
+    <button id="go" type="button" hidden>متابعة التحميل</button>
   </div>
 
   <script>
-    const tg = window.Telegram.WebApp;
-    tg.ready();
-    tg.expand();
+    (function () {
+      // رقم المنطقة في Monetag. نفس الرقم موجود في سطر السكربت فوق.
+      var ZONE_FN = "show_12509603";
+      var SDK_WAIT = 8000;       // أقصى انتظار لتحميل سكربت الإعلانات
+      var AD_LOAD_TIMEOUT = 8;   // ثواني: أقصى انتظار لتجهيز الإعلان
+      var MIN_WATCH = 4500;      // مشاهدة مكتملة حتى لو ما أكدتها الشركة
+      var STUCK_AFTER = 45000;   // نظهر زر المتابعة إذا علّقت الصفحة
 
-    const params = new URLSearchParams(window.location.search);
-    const token = params.get("token") || "";
-    const statusEl = document.getElementById("status");
-    const timerEl = document.getElementById("timer");
-    let sent = false;
+      var params = new URLSearchParams(location.search);
+      var token = params.get("token") || "";
+      var newBot = params.get("v") === "2"; // النسخة القديمة من البوت تفهم ad_done:<token> فقط
+      var tg = window.Telegram && window.Telegram.WebApp;
+      var statusEl = document.getElementById("status");
+      var goBtn = document.getElementById("go");
+      var sent = false;
 
-    function finish() {
-      if (sent) return;
-      sent = true;
-      statusEl.textContent = "✅ جاري إرسال الفيديو...";
-      try {
-        tg.sendData("ad_done:" + token);
-      } catch (e) {}
-    }
+      if (tg) { tg.ready(); tg.expand(); }
 
-    try {
-      if (typeof show_12509603 === "function") {
-        show_12509603({
-          type: 'inApp',
-          inAppSettings: {
-            frequency: 2,
-            capping: 0.1,
-            interval: 30,
-            timeout: 1,
-            everyPage: false
-          }
+      // result: ok = شاهد الإعلان، short = قفله بدري، none = ما فيه إعلان
+      function finish(result) {
+        if (sent) return;
+        sent = true;
+        statusEl.textContent = "✅ جاري إرسال المقطع...";
+        goBtn.hidden = true;
+        try {
+          tg.sendData("ad_done:" + token + (newBot ? ":" + result : ""));
+        } catch (e) {
+          document.getElementById("spinner").hidden = true;
+          statusEl.textContent = "افتح هذه الصفحة من زر البوت داخل تيليجرام.";
+        }
+      }
+
+      function waitForSdk() {
+        return new Promise(function (resolve, reject) {
+          var started = Date.now();
+          (function check() {
+            if (typeof window[ZONE_FN] === "function") return resolve(window[ZONE_FN]);
+            if (Date.now() - started > SDK_WAIT) return reject(new Error("sdk not loaded"));
+            setTimeout(check, 100);
+          })();
         });
       }
-    } catch (err) {}
 
-    let seconds = 18;
-    const interval = setInterval(() => {
-      seconds--;
-      if (timerEl) timerEl.textContent = seconds;
-      if (seconds <= 0) {
-        clearInterval(interval);
-        finish();
-      }
-    }, 1000);
+      goBtn.addEventListener("click", function () { finish("none"); });
+      setTimeout(function () {
+        if (!sent) goBtn.hidden = false;
+      }, STUCK_AFTER);
+
+      waitForSdk()
+        .then(function (show) {
+          return show({ type: "preload", ymid: token, requestVar: "download", timeout: AD_LOAD_TIMEOUT })
+            .then(function () {
+              var opened = Date.now();
+              // "end" = إعلان المكافأة: ينتهي لحظة إغلاق الإعلان نفسه
+              return show({ type: "end", ymid: token, requestVar: "download", timeout: AD_LOAD_TIMEOUT })
+                .then(function (r) {
+                  var notCounted = r && r.reward_event_type === "non_valued";
+                  finish(notCounted && Date.now() - opened < MIN_WATCH ? "short" : "ok");
+                });
+            });
+        })
+        .catch(function () { finish("none"); });
+    })();
   </script>
 </body>
 </html>
