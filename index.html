@@ -62,11 +62,10 @@
 
   <script>
     (function () {
-      // رقم المنطقة في Monetag. نفس الرقم موجود في سطر السكربت فوق.
-      var ZONE_FN = "show_12509603";
-      var SDK_WAIT = 8000;       // أقصى انتظار لتحميل سكربت الإعلانات
-      var AD_LOAD_TIMEOUT = 8;   // ثواني: أقصى انتظار لتجهيز الإعلان
-      var MIN_WATCH = 4500;      // مشاهدة مكتملة حتى لو ما أكدتها الشركة
+      // الرقم 12509603 هو رقم التطبيق في Monetag، ونفسه في سطر السكربت فوق.
+      var SDK_WAIT = 10000;      // أقصى انتظار لتحميل سكربت الإعلانات
+      var TIMEOUTS = [6, 15];    // ثواني: محاولة سريعة، ثم محاولة ثانية أطول
+      var MIN_WATCH = 5000;      // مشاهدة مكتملة حتى لو ما أكدتها الشركة
       var STUCK_AFTER = 45000;   // نظهر زر المتابعة إذا علّقت الصفحة
 
       var params = new URLSearchParams(location.search);
@@ -80,49 +79,48 @@
       if (tg) { tg.ready(); tg.expand(); }
 
       // result: ok = شاهد الإعلان، short = قفله بدري، none = ما فيه إعلان
-      function finish(result) {
+      function finish(result, why) {
         if (sent) return;
         sent = true;
         statusEl.textContent = "✅ جاري إرسال المقطع...";
         goBtn.hidden = true;
         try {
-          tg.sendData("ad_done:" + token + (newBot ? ":" + result : ""));
+          tg.sendData("ad_done:" + token + (newBot ? ":" + result + (why ? ":" + why : "") : ""));
         } catch (e) {
           document.getElementById("spinner").hidden = true;
           statusEl.textContent = "افتح هذه الصفحة من زر البوت داخل تيليجرام.";
         }
       }
 
-      function waitForSdk() {
-        return new Promise(function (resolve, reject) {
-          var started = Date.now();
-          (function check() {
-            if (typeof window[ZONE_FN] === "function") return resolve(window[ZONE_FN]);
-            if (Date.now() - started > SDK_WAIT) return reject(new Error("sdk not loaded"));
-            setTimeout(check, 100);
-          })();
-        });
+      // "end" = إعلان المكافأة: ينتهي لحظة إغلاق الإعلان نفسه
+      function showAd(attempt) {
+        var opened = Date.now();
+        show_12509603({ type: "end", ymid: token, requestVar: "download", timeout: TIMEOUTS[attempt] }).then(
+          function (r) {
+            var notCounted = r && r.reward_event_type === "non_valued";
+            finish(notCounted && Date.now() - opened < MIN_WATCH ? "short" : "ok");
+          },
+          function (e) {
+            var why = String((e && e.message) || e);
+            if (attempt + 1 < TIMEOUTS.length && !/empty feed/i.test(why)) return showAd(attempt + 1);
+            finish("none", why.replace(/[^A-Za-z0-9 ]/g, "").slice(0, 40));
+          }
+        );
       }
 
-      goBtn.addEventListener("click", function () { finish("none"); });
+      var started = Date.now();
+      function waitForSdk() {
+        if (typeof show_12509603 === "function") return showAd(0);
+        if (Date.now() - started > SDK_WAIT) return finish("none", "sdk blocked");
+        setTimeout(waitForSdk, 50);
+      }
+
+      goBtn.addEventListener("click", function () { finish("none", "stuck"); });
       setTimeout(function () {
         if (!sent) goBtn.hidden = false;
       }, STUCK_AFTER);
 
-      waitForSdk()
-        .then(function (show) {
-          return show({ type: "preload", ymid: token, requestVar: "download", timeout: AD_LOAD_TIMEOUT })
-            .then(function () {
-              var opened = Date.now();
-              // "end" = إعلان المكافأة: ينتهي لحظة إغلاق الإعلان نفسه
-              return show({ type: "end", ymid: token, requestVar: "download", timeout: AD_LOAD_TIMEOUT })
-                .then(function (r) {
-                  var notCounted = r && r.reward_event_type === "non_valued";
-                  finish(notCounted && Date.now() - opened < MIN_WATCH ? "short" : "ok");
-                });
-            });
-        })
-        .catch(function () { finish("none"); });
+      waitForSdk();
     })();
   </script>
 </body>
