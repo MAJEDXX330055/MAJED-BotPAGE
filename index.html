@@ -67,6 +67,7 @@
       var TIMEOUTS = [6, 15];    // ثواني: محاولة سريعة، ثم محاولة ثانية أطول
       var MIN_WATCH = 5000;      // مشاهدة مكتملة حتى لو ما أكدتها الشركة
       var STUCK_AFTER = 45000;   // نظهر زر المتابعة إذا علّقت الصفحة
+      var AUTO_FINISH = 4000;    // بعد انتهاء العداد نكمل التحميل تلقائيًا إذا ما ضغط المستخدم شيئًا
 
       var params = new URLSearchParams(location.search);
       var token = params.get("token") || "";
@@ -76,7 +77,60 @@
       var goBtn = document.getElementById("go");
       var sent = false;
 
-      if (tg) { tg.ready(); tg.expand(); }
+      function has(version) { return tg && tg.isVersionAtLeast && tg.isVersionAtLeast(version); }
+      function quiet(fn) { try { fn(); } catch (e) {} }
+
+      if (tg) {
+        tg.ready();
+        tg.expand();
+        // زر الإغلاق ✕ حق تيليجرام يقفل الصفحة قبل ما نبلّغ البوت، فنحوّله إلى "رجوع" ونتحكم فيه
+        quiet(function () { if (has("7.7")) tg.disableVerticalSwipes(); });
+        quiet(function () { if (has("6.2")) tg.enableClosingConfirmation(); });
+        quiet(function () {
+          if (has("8.0") && /^(ios|android)/.test(tg.platform)) tg.requestFullscreen();
+        });
+      }
+
+      // ---- عداد الإعلان: نقرؤه من الإعلان نفسه ----
+      var adCalledAt = 0, counterSeen = false, counterDoneAt = 0;
+
+      function readCounter(doc) {
+        var frames = doc.querySelectorAll("iframe");
+        for (var i = 0; i < frames.length; i++) {
+          try {
+            var inner = frames[i].contentDocument;
+            if (!inner || !inner.body) continue;
+            var m = /(\d\d):(\d\d)/.exec(inner.body.innerText || "");
+            if (m) return +m[1] * 60 + +m[2];
+            var deeper = readCounter(inner);
+            if (deeper !== null) return deeper;
+          } catch (e) {}
+        }
+        return null;
+      }
+
+      function watched() {
+        if (counterSeen) return counterDoneAt > 0;
+        // لو تغيّر شكل الإعلان وما قدرنا نقرأ العداد: نعتمد على الوقت
+        return adCalledAt > 0 && Date.now() - adCalledAt > 17000;
+      }
+
+      function onBack() {
+        if (watched()) return finish("ok");
+        statusEl.textContent = "انتظر لين يخلص العداد، ويبدأ التحميل تلقائيًا.";
+        quiet(function () { if (has("6.1")) tg.HapticFeedback.notificationOccurred("warning"); });
+      }
+
+      quiet(function () { if (has("6.1")) tg.BackButton.onClick(onBack); });
+      var guard = setInterval(function () {
+        if (sent) return clearInterval(guard);
+        // سكربت الإعلان ممكن يخفي الزر، فنرجعه
+        quiet(function () { if (has("6.1") && !tg.BackButton.isVisible) tg.BackButton.show(); });
+        var left = readCounter(document);
+        if (left !== null && left > 0) { counterSeen = true; counterDoneAt = 0; }
+        else if (counterSeen && !counterDoneAt) counterDoneAt = Date.now();
+        if (counterDoneAt && Date.now() - counterDoneAt > AUTO_FINISH) finish("ok");
+      }, 250);
 
       // result: ok = شاهد الإعلان، short = قفله بدري، none = ما فيه إعلان
       function finish(result, why) {
@@ -84,6 +138,7 @@
         sent = true;
         statusEl.textContent = "✅ جاري إرسال المقطع...";
         goBtn.hidden = true;
+        quiet(function () { if (has("6.2")) tg.disableClosingConfirmation(); });
         try {
           tg.sendData("ad_done:" + token + (newBot ? ":" + result + (why ? ":" + why : "") : ""));
         } catch (e) {
@@ -94,11 +149,11 @@
 
       // "end" = إعلان المكافأة: ينتهي لحظة إغلاق الإعلان نفسه
       function showAd(attempt) {
-        var opened = Date.now();
+        var opened = adCalledAt = Date.now();
         show_12509603({ type: "end", ymid: token, requestVar: "download", timeout: TIMEOUTS[attempt] }).then(
           function (r) {
             var notCounted = r && r.reward_event_type === "non_valued";
-            finish(notCounted && Date.now() - opened < MIN_WATCH ? "short" : "ok");
+            finish(!counterDoneAt && notCounted && Date.now() - opened < MIN_WATCH ? "short" : "ok");
           },
           function (e) {
             var why = String((e && e.message) || e);
