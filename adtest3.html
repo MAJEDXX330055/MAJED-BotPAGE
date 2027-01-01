@@ -1,0 +1,48 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width, initial-scale=1">  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px;
+      background-color: var(--tg-theme-bg-color, #1c1c1e);
+      color: var(--tg-theme-text-color, #ffffff);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      text-align: center;
+    }
+    .card {
+      background: var(--tg-theme-secondary-bg-color, #2c2c2e);
+      border-radius: 18px;
+      padding: 28px 22px;
+      max-width: 320px;
+      width: 100%;
+    }
+    .spinner {
+      width: 34px;
+      height: 34px;
+      margin: 0 auto 14px auto;
+      border: 3px solid rgba(128, 128, 128, 0.3);
+      border-top-color: var(--tg-theme-button-color, #2ea6ff);
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .status { font-size: 15px; margin: 0; line-height: 1.6; }
+    button {
+      margin-top: 18px;
+      width: 100%;
+      padding: 13px;
+      border: 0;
+      border-radius: 12px;
+      font: inherit;
+      font-weight: 600;
+      background: var(--tg-theme-button-color, #2ea6ff);
+      color: var(--tg-theme-button-text-color, #ffffff);
+    }
+    [hidden] { display: none; }
+  </style>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://libtl.com/sdk.js" data-zone="12509603" data-sdk="show_12509603" async></script></head><body><div class="card"><div class="spinner" id="spinner"></div><p id="status" class="status">جاري فتح الإعلان...</p><button id="go" type="button" hidden>متابعة التحميل</button></div><script>window.L=[];function lg(s){L.push(Math.round(performance.now())+"ms "+s);var o=document.getElementById("o");if(o)o.textContent=L.join("\n")}Telegram.WebApp.ready();
+(function w(){if(typeof show_12509603!=="function")return setTimeout(w,50);lg("call");show_12509603({type:"end",ymid:"t"+Date.now(),requestVar:"download",timeout:8}).then(function(r){lg("resolved "+JSON.stringify(r))},function(e){lg("rejected "+(e&&e.message||e))})})();</script></body></html>
