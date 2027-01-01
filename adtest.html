@@ -57,7 +57,7 @@ var Q=new URLSearchParams(location.search);window.L=[];function lg(s){L.push(Mat
     }
     [hidden] { display: none; }
   </style>
-<script>if(Q.has("nostyle"))document.querySelector("style").remove();if(Q.has("noanim"))document.write("<style>.spinner{animation:none!important}</style>");if(Q.has("noflex"))document.write("<style>body{display:block!important}</style>");</script>
+<script>if(Q.has("ltr"))document.documentElement.removeAttribute("dir");if(Q.has("vp"))document.querySelector("meta[name=viewport]").content="width=device-width, initial-scale=1";if(Q.has("nostyle"))document.querySelector("style").remove();if(Q.has("noanim"))document.write("<style>.spinner{animation:none!important}</style>");if(Q.has("noflex"))document.write("<style>body{display:block!important}</style>");</script>
 </head>
 <body>
   <div class="card">
@@ -116,20 +116,14 @@ var Q=new URLSearchParams(location.search);window.L=[];function lg(s){L.push(Mat
         if (!sent) goBtn.hidden = false;
       }, STUCK_AFTER);
 
-      waitForSdk()
-        .then(function (show) {
-          return show({ type: "preload", ymid: token, requestVar: "download", timeout: AD_LOAD_TIMEOUT })
-            .then(function () {
-              var opened = Date.now();
-              // "end" = إعلان المكافأة: ينتهي لحظة إغلاق الإعلان نفسه
-              return show({ type: "end", ymid: token, requestVar: "download", timeout: AD_LOAD_TIMEOUT })
-                .then(function (r) {
-                  var notCounted = r && r.reward_event_type === "non_valued";
-                  finish(notCounted && Date.now() - opened < MIN_WATCH ? "short" : "ok");
-                });
-            });
-        })
-        .catch(function () { finish("none"); });
+      waitForSdk().then(function (show) {
+        var o = { ymid: token, requestVar: "download", timeout: AD_LOAD_TIMEOUT };
+        function call(type) { return show(Object.assign({ type: type }, o)); }
+        return new Promise(function (r) { setTimeout(r, +(Q.get("delay") || 0)); }).then(function () {
+          if (Q.has("endonly")) return call("end");
+          return call("preload").then(function () { return call("end"); });
+        });
+      }).catch(function (e) { lg("final " + e.message); });
     })();
   </script>
 </body>
