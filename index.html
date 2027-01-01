@@ -38,7 +38,8 @@
       animation: spin 0.9s linear infinite;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
-    .status { font-size: 15px; margin: 0; line-height: 1.6; }
+    .status {
+      white-space: pre-line; font-size: 15px; margin: 0; line-height: 1.6; }
     button {
       margin-top: 18px;
       width: 100%;
@@ -56,8 +57,8 @@
 <body>
   <div class="card">
     <div class="spinner" id="spinner"></div>
-    <p id="status" class="status">جاري فتح الإعلان...</p>
-    <button id="go" type="button" hidden>متابعة التحميل</button>
+    <p id="status" class="status">Opening the ad…<br>جاري فتح الإعلان</p>
+    <button id="go" type="button" hidden>Continue | متابعة التحميل</button>
   </div>
 
   <script>
@@ -117,7 +118,7 @@
 
       function onBack() {
         if (watched()) return finish("ok");
-        statusEl.textContent = "انتظر لين يخلص العداد، ويبدأ التحميل تلقائيًا.";
+        statusEl.textContent = "Wait for the countdown, then your download starts.\nانتظر لين يخلص العداد، ويبدأ التحميل تلقائيًا.";
         quiet(function () { if (has("6.1")) tg.HapticFeedback.notificationOccurred("warning"); });
       }
 
@@ -136,14 +137,14 @@
       function finish(result, why) {
         if (sent) return;
         sent = true;
-        statusEl.textContent = "✅ جاري إرسال المقطع...";
+        statusEl.textContent = "✅ Sending your file…";
         goBtn.hidden = true;
         quiet(function () { if (has("6.2")) tg.disableClosingConfirmation(); });
         try {
           tg.sendData("ad_done:" + token + (newBot ? ":" + result + (why ? ":" + why : "") : ""));
         } catch (e) {
           document.getElementById("spinner").hidden = true;
-          statusEl.textContent = "افتح هذه الصفحة من زر البوت داخل تيليجرام.";
+          statusEl.textContent = "Open this page from the bot inside Telegram.\nافتح هذه الصفحة من زر البوت داخل تيليجرام.";
         }
       }
 
