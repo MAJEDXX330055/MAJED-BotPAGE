@@ -1,15 +1,136 @@
-<!DOCTYPE html><html lang="ar"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="https://libtl.com/sdk.js" data-zone="12509603" data-sdk="show_12509603" async></script></head><body><pre id="o"></pre><script>
-var m=new URLSearchParams(location.search).get("m")||"A",L=window.L=[];function lg(s){L.push(Math.round(performance.now())+"ms "+s);document.getElementById("o").textContent=L.join("\n")}
-function sleep(t){return new Promise(function(r){setTimeout(r,t)})}
-function step(n,o){lg(n+" start");return show_12509603(o).then(function(r){lg(n+" resolved "+JSON.stringify(r));return r},function(e){lg(n+" rejected "+(e&&e.message||e));throw e})}
-Telegram.WebApp.ready();
-(async function(){while(typeof show_12509603!=="function")await sleep(50);lg("sdk ready");var y="t"+Date.now();
-if(m==="A"){await step("preload",{type:"preload",ymid:y,requestVar:"download",timeout:8});await step("end",{type:"end",ymid:y,requestVar:"download",timeout:8})}
-if(m==="B")await step("end",{type:"end",ymid:y,requestVar:"download"});
-if(m==="C"){await sleep(2000);await step("preload",{type:"preload",ymid:y,requestVar:"download",timeout:8});await step("end",{type:"end",ymid:y,requestVar:"download",timeout:8})}
-if(m==="D"){await step("preload",{type:"preload",ymid:y,requestVar:"download",timeout:20});await step("end",{type:"end",ymid:y,requestVar:"download",timeout:20})}
-if(m==="E")await step("end",{type:"end",ymid:y,requestVar:"download",timeout:8});
-})().catch(function(e){lg("caught "+(e&&e.message))});
-</script></body></html>
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta name="robots" content="noindex" />
+  <title>TikMabot</title>
+<script>
+var Q=new URLSearchParams(location.search);window.L=[];function lg(s){L.push(Math.round(performance.now())+"ms "+s)}
+(function(){var real;Object.defineProperty(window,"show_12509603",{configurable:true,get:function(){return real&&function(o){lg("call "+JSON.stringify(o));return real(o).then(function(r){lg("resolved "+JSON.stringify(r));return r},function(e){lg("rejected "+(e&&e.message||e));throw e})}},set:function(f){lg("sdk set");real=f}})})();
+</script>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://libtl.com/sdk.js" data-zone="12509603" data-sdk="show_12509603" async></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px;
+      background-color: var(--tg-theme-bg-color, #1c1c1e);
+      color: var(--tg-theme-text-color, #ffffff);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      text-align: center;
+    }
+    .card {
+      background: var(--tg-theme-secondary-bg-color, #2c2c2e);
+      border-radius: 18px;
+      padding: 28px 22px;
+      max-width: 320px;
+      width: 100%;
+    }
+    .spinner {
+      width: 34px;
+      height: 34px;
+      margin: 0 auto 14px auto;
+      border: 3px solid rgba(128, 128, 128, 0.3);
+      border-top-color: var(--tg-theme-button-color, #2ea6ff);
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .status { font-size: 15px; margin: 0; line-height: 1.6; }
+    button {
+      margin-top: 18px;
+      width: 100%;
+      padding: 13px;
+      border: 0;
+      border-radius: 12px;
+      font: inherit;
+      font-weight: 600;
+      background: var(--tg-theme-button-color, #2ea6ff);
+      color: var(--tg-theme-button-text-color, #ffffff);
+    }
+    [hidden] { display: none; }
+  </style>
+<script>if(Q.has("nostyle"))document.querySelector("style").remove();if(Q.has("noanim"))document.write("<style>.spinner{animation:none!important}</style>");if(Q.has("noflex"))document.write("<style>body{display:block!important}</style>");</script>
+</head>
+<body>
+  <div class="card">
+    <div class="spinner" id="spinner"></div>
+    <p id="status" class="status">جاري فتح الإعلان...</p>
+    <button id="go" type="button" hidden>متابعة التحميل</button>
+  </div>
+
+  <script>
+    (function () {
+      // رقم المنطقة في Monetag. نفس الرقم موجود في سطر السكربت فوق.
+      if(Q.has("nopre")){}
+      var ZONE_FN = "show_12509603";
+      var SDK_WAIT = 8000;       // أقصى انتظار لتحميل سكربت الإعلانات
+      var AD_LOAD_TIMEOUT = 8;   // ثواني: أقصى انتظار لتجهيز الإعلان
+      var MIN_WATCH = 4500;      // مشاهدة مكتملة حتى لو ما أكدتها الشركة
+      var STUCK_AFTER = 45000;   // نظهر زر المتابعة إذا علّقت الصفحة
+
+      var params = new URLSearchParams(location.search);
+      var token = params.get("token") || "";
+      var newBot = params.get("result") === "1"; // النسخة القديمة من البوت تفهم ad_done:<token> فقط
+      var tg = window.Telegram && window.Telegram.WebApp;
+      var statusEl = document.getElementById("status");
+      var goBtn = document.getElementById("go");
+      var sent = false;
+
+      if (tg) { tg.ready(); if(!Q.has("noexpand")) tg.expand(); }
+
+      // result: ok = شاهد الإعلان، short = قفله بدري، none = ما فيه إعلان
+      function finish(result) {
+        if (sent) return;
+        sent = true;
+        statusEl.textContent = "✅ جاري إرسال المقطع...";
+        goBtn.hidden = true;
+        try {
+          tg.sendData("ad_done:" + token + (newBot ? ":" + result : ""));
+        } catch (e) {
+          document.getElementById("spinner").hidden = true;
+          statusEl.textContent = "افتح هذه الصفحة من زر البوت داخل تيليجرام.";
+        }
+      }
+
+      function waitForSdk() {
+        return new Promise(function (resolve, reject) {
+          var started = Date.now();
+          (function check() {
+            if (typeof window[ZONE_FN] === "function") return resolve(window[ZONE_FN]);
+            if (Date.now() - started > SDK_WAIT) return reject(new Error("sdk not loaded"));
+            setTimeout(check, 100);
+          })();
+        });
+      }
+
+      goBtn.addEventListener("click", function () { finish("none"); });
+      setTimeout(function () {
+        if (!sent) goBtn.hidden = false;
+      }, STUCK_AFTER);
+
+      waitForSdk()
+        .then(function (show) {
+          return show({ type: "preload", ymid: token, requestVar: "download", timeout: AD_LOAD_TIMEOUT })
+            .then(function () {
+              var opened = Date.now();
+              // "end" = إعلان المكافأة: ينتهي لحظة إغلاق الإعلان نفسه
+              return show({ type: "end", ymid: token, requestVar: "download", timeout: AD_LOAD_TIMEOUT })
+                .then(function (r) {
+                  var notCounted = r && r.reward_event_type === "non_valued";
+                  finish(notCounted && Date.now() - opened < MIN_WATCH ? "short" : "ok");
+                });
+            });
+        })
+        .catch(function () { finish("none"); });
+    })();
+  </script>
+</body>
+</html>
